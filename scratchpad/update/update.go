@@ -13,33 +13,10 @@ import (
 )
 
 func Workflow(ctx workflow.Context, name string) (string, error) {
-	didUpdate := false
-	l := workflow.GetLogger(ctx)
-	l.Info("in wf")
-	workflow.SetUpdateHandler(ctx, "update-handler", func(arg string) (string, error) {
-		l.Info("in handler")
-		result := "initial-result"
-		if true {
-			ao := workflow.ActivityOptions{
-				StartToCloseTimeout: 10 * time.Second,
-			}
-			ctx = workflow.WithActivityOptions(ctx, ao)
-
-			l.Info("in handler calling activity")
-			err := workflow.ExecuteActivity(ctx, Activity, name+"-"+arg).Get(ctx, &result)
-			if err != nil {
-				return "", err
-			}
-		} else {
-			if err := workflow.Sleep(ctx, time.Second); err != nil {
-				l.Error("error while sleeping", err)
-			}
-		}
-		l.Info("in handler did activity/sleep")
-		didUpdate = true
-		return result, nil
+	workflow.SetUpdateHandler(ctx, "update-handler", func(ctx workflow.Context, arg string) error {
+		err := workflow.Sleep(ctx, time.Second)
+		return err
 	})
-	workflow.Await(ctx, func() bool { return didUpdate })
 	workflow.Sleep(ctx, 5*time.Second)
 	return "wf-result", nil
 }
