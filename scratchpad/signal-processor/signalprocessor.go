@@ -24,20 +24,19 @@ func signalProcessor(ctx wf.Context) error {
 	fmt.Printf("In WF (WFT = %d)\n", wft)
 	wft++
 	if wft < 3 {
-
 		ch := wf.GetSignalChannel(ctx, signalName)
 		actx := wf.WithActivityOptions(ctx, wf.ActivityOptions{StartToCloseTimeout: 10 * time.Second})
 		for {
 			var data string
 			ch.Receive(ctx, &data)
 			fmt.Printf("In WF, scheduling activity (WFT = %d): %s\n", wft, data)
-			wf.ExecuteActivity(actx, processSignal, data).Get(ctx, nil)
+			wf.ExecuteActivity(actx, processSignal, data)
 			if false {
 				break // appease compiler
 			}
 		}
 	}
-	return nil
+	panic("deliberate fail wft")
 }
 
 func processSignal(ctx context.Context, data string) error {
