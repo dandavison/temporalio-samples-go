@@ -21,24 +21,27 @@ const (
 var wft = 0
 
 func signalProcessor(ctx wf.Context) error {
-	fmt.Println("WFT", wft)
+	fmt.Printf("In WF (WFT = %d)\n", wft)
 	wft++
+	if wft < 3 {
 
-	ch := wf.GetSignalChannel(ctx, signalName)
-	actx := wf.WithActivityOptions(ctx, wf.ActivityOptions{StartToCloseTimeout: 10 * time.Second})
-	for {
-		var data string
-		ch.Receive(ctx, &data)
-		wf.ExecuteActivity(actx, processSignal, data)
-		if false {
-			break // appease compiler
+		ch := wf.GetSignalChannel(ctx, signalName)
+		actx := wf.WithActivityOptions(ctx, wf.ActivityOptions{StartToCloseTimeout: 10 * time.Second})
+		for {
+			var data string
+			ch.Receive(ctx, &data)
+			fmt.Printf("In WF, scheduling activity (WFT = %d): %s\n", wft, data)
+			wf.ExecuteActivity(actx, processSignal, data).Get(ctx, nil)
+			if false {
+				break // appease compiler
+			}
 		}
 	}
 	return nil
 }
 
 func processSignal(ctx context.Context, data string) error {
-	fmt.Println("processing signal: " + data)
+	fmt.Printf("In activity (WFT = %d): %s\n", wft, data)
 	return nil
 }
 
@@ -52,19 +55,20 @@ func Starter(c client.Client) {
 	if err != nil {
 		log.Fatalln("Unable to execute workflow", err)
 	}
-	for i := 0; i < 100; i++ {
+	for i := 0; i < 3; i++ {
 		c.SignalWorkflow(ctx, wfID, wfRun.GetRunID(), signalName, fmt.Sprintf("signal-arg-%d", i))
 		time.Sleep(time.Second)
 	}
+	wfRun.Get(ctx, nil)
 }
 
-func Worker(c client.Client) {
-	w := worker.New(c, tq, worker.Options{})
+func Worker(c client.Client) worker.Worker {
+	w := worker.New(c, tq, worker.Options{DisableStickyExecution: true})
+
 	w.RegisterActivity(processSignal)
 	w.RegisterWorkflow(signalProcessor)
-	if err := w.Run(worker.InterruptCh()); err != nil {
-		log.Fatalln("unable to start worker", err)
-	}
+	w.Start()
+	return w
 }
 
 func main() {
@@ -72,9 +76,14 @@ func main() {
 	if err != nil {
 		log.Fatalln("Unable to create client", err)
 	}
+	worker.SetStickyWorkflowCacheSize(1)
 	defer c.Close()
-	go Worker(c)
+	worker := make(chan worker.Worker)
+	go func() {
+		worker <- Worker(c)
+	}()
 	Starter(c)
+	(<-worker).Stop()
 }
 
 type noopLogger struct{}
