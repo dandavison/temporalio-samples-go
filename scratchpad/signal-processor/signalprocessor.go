@@ -28,9 +28,14 @@ func signalProcessor(ctx wf.Context) error {
 		actx := wf.WithActivityOptions(ctx, wf.ActivityOptions{StartToCloseTimeout: 10 * time.Second})
 		for {
 			var data string
-			ch.Receive(ctx, &data)
-			fmt.Printf("In WF, scheduling activity (WFT = %d): %s\n", wft, data)
-			wf.ExecuteActivity(actx, processSignal, data)
+			s := wf.NewSelector(ctx)
+			s.AddReceive(ch, func(ch wf.ReceiveChannel, more bool) {
+				ch.Receive(ctx, &data)
+				fmt.Printf("In WF, scheduling activity (WFT = %d): %s\n", wft, data)
+				wf.ExecuteActivity(actx, processSignal, data)
+			})
+			s.AddDefault(func() {})
+			s.Select(ctx)
 			if false {
 				break // appease compiler
 			}
