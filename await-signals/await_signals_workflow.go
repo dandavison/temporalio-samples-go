@@ -45,13 +45,13 @@ import (
  *  and rules around order of their arrivals and timeouts increases.
  *
  *  The following example demonstrates an alternative approach. It receives signals in a separate goroutine.
- *  Each signal handler just updates a correspondent shared variable with the signal data.
+ *  Each signal handler just updates a corresponding shared variable with the signal data.
  *  The main workflow function awaits the next step using `workflow.AwaitWithTimeout` using condition composed of
  *  the shared variables. This makes the main workflow method free from signal callbacks and makes the business logic
  *  clear.
  */
 
-// SignalToSignalTimeout is them maximum time between signals
+// SignalToSignalTimeout is the maximum time between signals
 var SignalToSignalTimeout = 30 * time.Second
 
 // FromFirstSignalTimeout is the maximum time to receive all signals
@@ -67,23 +67,23 @@ type AwaitSignals struct {
 // Listen to signals Signal1, Signal2, and Signal3
 func (a *AwaitSignals) Listen(ctx workflow.Context) {
 	log := workflow.GetLogger(ctx)
+	selector := workflow.NewSelector(ctx)
+	selector.AddReceive(workflow.GetSignalChannel(ctx, "Signal1"), func(c workflow.ReceiveChannel, more bool) {
+		c.Receive(ctx, nil)
+		a.Signal1Received = true
+		log.Info("Signal1 Received")
+	})
+	selector.AddReceive(workflow.GetSignalChannel(ctx, "Signal2"), func(c workflow.ReceiveChannel, more bool) {
+		c.Receive(ctx, nil)
+		a.Signal2Received = true
+		log.Info("Signal2 Received")
+	})
+	selector.AddReceive(workflow.GetSignalChannel(ctx, "Signal3"), func(c workflow.ReceiveChannel, more bool) {
+		c.Receive(ctx, nil)
+		a.Signal3Received = true
+		log.Info("Signal3 Received")
+	})
 	for {
-		selector := workflow.NewSelector(ctx)
-		selector.AddReceive(workflow.GetSignalChannel(ctx, "Signal1"), func(c workflow.ReceiveChannel, more bool) {
-			c.Receive(ctx, nil)
-			a.Signal1Received = true
-			log.Info("Signal1 Received")
-		})
-		selector.AddReceive(workflow.GetSignalChannel(ctx, "Signal2"), func(c workflow.ReceiveChannel, more bool) {
-			c.Receive(ctx, nil)
-			a.Signal2Received = true
-			log.Info("Signal2 Received")
-		})
-		selector.AddReceive(workflow.GetSignalChannel(ctx, "Signal3"), func(c workflow.ReceiveChannel, more bool) {
-			c.Receive(ctx, nil)
-			a.Signal3Received = true
-			log.Info("Signal3 Received")
-		})
 		selector.Select(ctx)
 		if a.FirstSignalTime.IsZero() {
 			a.FirstSignalTime = workflow.Now(ctx)
@@ -109,6 +109,22 @@ func (a *AwaitSignals) GetNextTimeout(ctx workflow.Context) (time.Duration, erro
 
 // AwaitSignalsWorkflow workflow definition
 func AwaitSignalsWorkflow(ctx workflow.Context) (err error) {
+	log := workflow.GetLogger(ctx)
+
+	workflow.GetSignalChannel(ctx, "Signal1").Receive(ctx, nil)
+	log.Info("Signal1 Received")
+
+	workflow.GetSignalChannel(ctx, "Signal2").Receive(ctx, nil)
+	log.Info("Signal2 Received")
+
+	workflow.GetSignalChannel(ctx, "Signal3").Receive(ctx, nil)
+	log.Info("Signal3 Received")
+
+	return nil
+}
+
+// Original solution
+func AwaitSignalsWorkflow0(ctx workflow.Context) (err error) {
 	log := workflow.GetLogger(ctx)
 	var a AwaitSignals
 	// Listen to signals in a different goroutine
