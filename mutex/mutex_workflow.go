@@ -41,7 +41,7 @@ func NewMutex(currentWorkflowID string, lockNamespace string) *Mutex {
 	}
 }
 
-// Lock - locks mutex
+// Lock blocks until the lock has been acquired and returns an unlock function.
 func (s *Mutex) Lock(ctx workflow.Context,
 	resourceID string, unlockTimeout time.Duration) (UnlockFunc, error) {
 
