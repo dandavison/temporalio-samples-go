@@ -20,31 +20,23 @@ func main() {
 	ctxWithTimeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	updateOperation := client.NewUpdateWithStartWorkflowOperation(
-		client.UpdateWorkflowOptions{
-			UpdateName:   earlyreturn.UpdateName,
-			WaitForStage: client.WorkflowUpdateStageCompleted,
-		})
-
 	tx := earlyreturn.Transaction{ID: uuid.New(), SourceAccount: "Bob", TargetAccount: "Alice", Amount: 100}
-	workflowOptions := client.StartWorkflowOptions{
-		ID:                 "early-return-workflow-ID-" + tx.ID,
-		TaskQueue:          earlyreturn.TaskQueueName,
-		WithStartOperation: updateOperation,
-	}
-	we, err := c.ExecuteWorkflow(ctxWithTimeout, workflowOptions, earlyreturn.Workflow, tx)
+
+	updateHandle, err := c.UpdateWorkflow(ctxWithTimeout, client.UpdateWorkflowOptions{
+		UpdateName:        earlyreturn.UpdateName,
+		WaitForStage:      client.WorkflowUpdateStageCompleted,
+		StartWorkflow:     earlyreturn.Workflow,
+		StartWorkflowArgs: []any{tx},
+		StartWorkflowOptions: &client.StartWorkflowOptions{
+			ID:        "early-return-workflow-ID-" + tx.ID,
+			TaskQueue: earlyreturn.TaskQueueName,
+		},
+	})
 	if err != nil {
-		log.Fatalln("Error executing workflow:", err)
+		log.Fatalln("Error starting workflow and waiting for update result:", err)
 	}
-
-	log.Println("Started workflow", "WorkflowID", we.GetID(), "RunID", we.GetRunID())
-
-	updateHandle, err := updateOperation.Get(ctxWithTimeout)
-	if err != nil {
-		log.Fatalln("Error obtaining update handle:", err)
-	}
-
-	err = updateHandle.Get(ctxWithTimeout, nil)
+	var earlyReturnResult any
+	err = updateHandle.Get(ctxWithTimeout, &earlyReturnResult)
 	if err != nil {
 		// The workflow will continue running, cancelling the transaction.
 
