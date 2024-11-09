@@ -17,24 +17,31 @@ func main() {
 	}
 	defer c.Close()
 
-	ctxWithTimeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
 	tx := earlyreturn.Transaction{ID: uuid.New(), SourceAccount: "Bob", TargetAccount: "Alice", Amount: 100}
 
-	updateHandle, err := c.UpdateWorkflow(ctxWithTimeout, client.UpdateWorkflowOptions{
-		UpdateName:        earlyreturn.UpdateName,
-		WaitForStage:      client.WorkflowUpdateStageCompleted,
-		StartWorkflow:     earlyreturn.Workflow,
-		StartWorkflowArgs: []any{tx},
-		StartWorkflowOptions: &client.StartWorkflowOptions{
+	withStartRequest, err := c.NewWithStartWorkflowRequest(
+		client.StartWorkflowOptions{
 			ID:        "early-return-workflow-ID-" + tx.ID,
 			TaskQueue: earlyreturn.TaskQueueName,
 		},
+		earlyreturn.Workflow, tx)
+	if err != nil {
+		log.Fatalln("Error creating request:", err)
+	}
+
+	ctxWithTimeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Send the Update-With-Start request
+	updateHandle, err := withStartRequest.UpdateWorkflow(ctxWithTimeout, client.UpdateWorkflowOptions{
+		UpdateName:   earlyreturn.UpdateName,
+		WaitForStage: client.WorkflowUpdateStageCompleted,
 	})
 	if err != nil {
 		log.Fatalln("Error starting workflow and waiting for update result:", err)
 	}
+
+	// Get the result of the update.
 	var earlyReturnResult any
 	err = updateHandle.Get(ctxWithTimeout, &earlyReturnResult)
 	if err != nil {
@@ -46,4 +53,7 @@ func main() {
 
 	log.Println("Transaction initialized successfully")
 	// The workflow will continue running, completing the transaction.
+
+	// TODO: Get the result of the workflow
+
 }
