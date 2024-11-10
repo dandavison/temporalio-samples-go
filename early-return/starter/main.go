@@ -19,7 +19,7 @@ func main() {
 
 	tx := earlyreturn.Transaction{ID: uuid.New(), SourceAccount: "Bob", TargetAccount: "Alice", Amount: 100}
 
-	withStartRequest, err := c.NewWithStartWorkflowRequest(
+	withStartOp, err := c.NewWithStartWorkflowOperation2(
 		client.StartWorkflowOptions{
 			ID:        "early-return-workflow-ID-" + tx.ID,
 			TaskQueue: earlyreturn.TaskQueueName,
@@ -33,7 +33,7 @@ func main() {
 	defer cancel()
 
 	// Send the Update-With-Start request
-	updateHandle, err := withStartRequest.UpdateWorkflow(ctxWithTimeout, client.UpdateWorkflowOptions{
+	updateHandle, err := withStartOp.UpdateWorkflow(ctxWithTimeout, client.UpdateWorkflowOptions{
 		UpdateName:   earlyreturn.UpdateName,
 		WaitForStage: client.WorkflowUpdateStageCompleted,
 	})
