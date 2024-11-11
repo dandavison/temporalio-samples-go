@@ -7,6 +7,7 @@ import (
 
 	"github.com/pborman/uuid"
 	"github.com/temporalio/samples-go/early-return"
+	enumspb "go.temporal.io/api/enums/v1"
 	"go.temporal.io/sdk/client"
 )
 
@@ -22,18 +23,21 @@ func main() {
 
 	tx := earlyreturn.Transaction{ID: uuid.New(), SourceAccount: "Bob", TargetAccount: "Alice", Amount: 100}
 
-	updateHandle, err := c.UpdateWorkflow(ctxWithTimeout, client.UpdateWorkflowOptions{
-		UpdateName:        earlyreturn.UpdateName,
-		WaitForStage:      client.WorkflowUpdateStageCompleted,
-		StartWorkflow:     earlyreturn.Workflow,
-		StartWorkflowArgs: []any{tx},
-		StartWorkflowOptions: &client.StartWorkflowOptions{
-			ID:        "early-return-workflow-ID-" + tx.ID,
-			TaskQueue: earlyreturn.TaskQueueName,
-		},
-	})
+	startWorkflowOp, err := c.NewStartWorkflowOperation(client.StartWorkflowOptions{
+		ID:                       "early-return-workflow-ID-" + tx.ID,
+		WorkflowIDConflictPolicy: enumspb.WORKFLOW_ID_CONFLICT_POLICY_FAIL,
+		TaskQueue:                earlyreturn.TaskQueueName,
+	}, earlyreturn.Workflow, tx)
 	if err != nil {
-		log.Fatalln("Error starting workflow and waiting for update result:", err)
+		log.Fatalln("Error creating start workflow operation:", err)
+	}
+
+	updateHandle, err := c.UpdateWithStartWorkflow(ctxWithTimeout, client.UpdateWorkflowOptions{
+		UpdateName:   earlyreturn.UpdateName,
+		WaitForStage: client.WorkflowUpdateStageCompleted,
+	}, startWorkflowOp)
+	if err != nil {
+		log.Fatalln("Error issuing update-with-start:", err)
 	}
 	var earlyReturnResult any
 	err = updateHandle.Get(ctxWithTimeout, &earlyReturnResult)
@@ -44,6 +48,11 @@ func main() {
 		log.Fatalln("Error obtaining update result:", err)
 	}
 
-	log.Println("Transaction initialized successfully")
+	workflowRun, err := startWorkflowOp.Get(ctxWithTimeout)
+	if err != nil {
+		log.Fatalln("Error obtaining workflow run:", err)
+	}
+	log.Printf("Transaction initialized successfully, with runID: %s", workflowRun.GetRunID())
 	// The workflow will continue running, completing the transaction.
+
 }
