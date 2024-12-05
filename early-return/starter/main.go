@@ -23,21 +23,22 @@ func main() {
 
 	tx := earlyreturn.Transaction{ID: uuid.New(), SourceAccount: "Bob", TargetAccount: "Alice", Amount: 100}
 
-	startWorkflowOp := c.NewWithStartWorkflowOperation(client.StartWorkflowOptions{
+	workflowRun, err := c.ExecuteWorkflow(ctxWithTimeout, client.StartWorkflowOptions{
 		ID:                       "early-return-workflow-ID-" + tx.ID,
 		WorkflowIDConflictPolicy: enumspb.WORKFLOW_ID_CONFLICT_POLICY_FAIL,
 		TaskQueue:                earlyreturn.TaskQueueName,
 	}, earlyreturn.Workflow, tx)
+	if err != nil {
+		log.Fatalln("Error starting workflow:", err)
+	}
 
-	updateHandle, err := c.UpdateWithStartWorkflow(ctxWithTimeout, client.UpdateWithStartWorkflowOptions{
-		UpdateOptions: client.UpdateWorkflowOptions{
-			UpdateName:   earlyreturn.UpdateName,
-			WaitForStage: client.WorkflowUpdateStageCompleted,
-		},
-		StartWorkflowOperation: startWorkflowOp,
+	updateHandle, err := c.UpdateWorkflow(ctxWithTimeout, client.UpdateWorkflowOptions{
+		UpdateName:   earlyreturn.UpdateName,
+		WorkflowID:   workflowRun.GetID(),
+		WaitForStage: client.WorkflowUpdateStageCompleted,
 	})
 	if err != nil {
-		log.Fatalln("Error issuing update-with-start:", err)
+		log.Fatalln("Error issuing update:", err)
 	}
 	var earlyReturnResult any
 	err = updateHandle.Get(ctxWithTimeout, &earlyReturnResult)
@@ -48,10 +49,6 @@ func main() {
 		log.Fatalln("Error obtaining update result:", err)
 	}
 
-	workflowRun, err := startWorkflowOp.Get(ctxWithTimeout)
-	if err != nil {
-		log.Fatalln("Error obtaining workflow run:", err)
-	}
 	log.Println("Transaction initialized successfully, with runID:", workflowRun.GetRunID())
 	// The workflow will continue running, completing the transaction.
 

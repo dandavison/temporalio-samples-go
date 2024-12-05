@@ -21,8 +21,9 @@ type Transaction struct {
 	TargetAccount string
 	Amount        int // in cents
 
-	initErr  error
-	initDone bool
+	initErr    error
+	initDone   bool
+	seenUpdate bool
 }
 
 // Workflow processes a transaction in two phases. First, the transaction is initialized, and if successful,
@@ -58,6 +59,10 @@ func run(ctx workflow.Context, tx Transaction) error {
 	tx.initErr = workflow.ExecuteLocalActivity(activityOptions, tx.InitTransaction).Get(ctx, nil)
 	tx.initDone = true
 
+	if err := workflow.Await(ctx, func() bool { return tx.seenUpdate }); err != nil {
+		return fmt.Errorf("failed to see update: %w", err)
+	}
+
 	// Phase 2: Complete or cancel the transaction asychronously.
 
 	activityCtx := workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
@@ -88,6 +93,7 @@ func (tx *Transaction) returnInitResult(ctx workflow.Context) error {
 	if err := workflow.Await(ctx, func() bool { return tx.initDone }); err != nil {
 		return fmt.Errorf("transaction init cancelled: %w", err)
 	}
+	tx.seenUpdate = true
 	return tx.initErr
 }
 
