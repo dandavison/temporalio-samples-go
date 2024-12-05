@@ -40,11 +40,11 @@ func Workflow(ctx workflow.Context, tx Transaction) error {
 func run(ctx workflow.Context, tx Transaction) error {
 	logger := workflow.GetLogger(ctx)
 
-	if err := workflow.SetUpdateHandler(
-		ctx,
-		UpdateName,
-		tx.returnInitResult,
-	); err != nil {
+	if err := workflow.SetUpdateHandlerWithOptions(ctx, UpdateName, tx.returnInitResult, workflow.UpdateHandlerOptions{
+		Validator: func() error {
+			return errors.New("deliberate validation error")
+		},
+	}); err != nil {
 		return err
 	}
 
