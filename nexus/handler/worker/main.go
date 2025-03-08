@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	taskQueue = "my-handler-task-queue"
+	taskQueue = "my-target-task-queue"
 )
 
 func main() {

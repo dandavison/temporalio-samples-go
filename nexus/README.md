@@ -53,7 +53,7 @@ temporal operator namespace create --namespace my-caller-namespace
 temporal operator nexus endpoint create \
   --name my-nexus-endpoint-name \
   --target-namespace my-target-namespace \
-  --target-task-queue my-handler-task-queue \
+  --target-task-queue my-target-task-queue \
   --description-file ./service/description.md
 ```
 
