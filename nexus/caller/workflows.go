@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	TaskQueue    = "my-caller-workflow-task-queue-go"
-	endpointName = "my-nexus-endpoint-name-go"
+	TaskQueue    = "my-caller-workflow-task-queue"
+	endpointName = "my-nexus-endpoint-name"
 )
 
 func EchoCallerWorkflow(ctx workflow.Context, message string) (string, error) {

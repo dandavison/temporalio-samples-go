@@ -41,8 +41,8 @@ In a separate terminal window
 #### Create caller and target namespaces
 
 ```
-temporal operator namespace create --namespace my-target-namespace-go
-temporal operator namespace create --namespace my-caller-namespace-go
+temporal operator namespace create --namespace my-target-namespace
+temporal operator namespace create --namespace my-caller-namespace
 ```
 
 #### Create Nexus endpoint
@@ -51,9 +51,9 @@ temporal operator namespace create --namespace my-caller-namespace-go
 
 ```
 temporal operator nexus endpoint create \
-  --name my-nexus-endpoint-name-go \
-  --target-namespace my-target-namespace-go \
-  --target-task-queue my-handler-task-queue-go \
+  --name my-nexus-endpoint-name \
+  --target-namespace my-target-namespace \
+  --target-task-queue my-handler-task-queue \
   --description-file ./service/description.md
 ```
 
@@ -76,7 +76,7 @@ In separate terminal windows:
 cd handler
 go run ./worker \
     -target-host localhost:7233 \
-    -namespace my-target-namespace-go
+    -namespace my-target-namespace
 ```
 
 ### Nexus caller worker
@@ -85,7 +85,7 @@ go run ./worker \
 cd caller
 go run ./worker \
     -target-host localhost:7233 \
-    -namespace my-caller-namespace-go
+    -namespace my-caller-namespace
 ```
 
 ### Start caller workflow
@@ -94,7 +94,7 @@ go run ./worker \
 cd caller
 go run ./starter \
     -target-host localhost:7233 \
-    -namespace my-caller-namespace-go
+    -namespace my-caller-namespace
 ```
 
 ### Output
