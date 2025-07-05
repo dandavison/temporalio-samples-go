@@ -28,10 +28,12 @@ func main() {
 
 	w.RegisterWorkflow(caller.EchoCallerWorkflow)
 	w.RegisterWorkflow(caller.HelloCallerWorkflow)
+	w.RegisterWorkflow(caller.ErrorTestCallerWorkflow)
 
 	err = w.Run(worker.InterruptCh())
 	if err != nil {
 		log.Fatalln("Unable to start worker", err)
 	}
 }
+
 // @@@SNIPEND

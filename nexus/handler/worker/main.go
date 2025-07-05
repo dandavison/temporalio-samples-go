@@ -32,7 +32,7 @@ func main() {
 
 	w := worker.New(c, taskQueue, worker.Options{})
 	service := nexus.NewService(service.HelloServiceName)
-	err = service.Register(handler.EchoOperation, handler.HelloOperation)
+	err = service.Register(handler.EchoOperation, handler.HelloOperation, handler.ErrorTestOperation)
 	if err != nil {
 		log.Fatalln("Unable to register operations", err)
 	}
@@ -44,4 +44,5 @@ func main() {
 		log.Fatalln("Unable to start worker", err)
 	}
 }
+
 // @@@SNIPEND
